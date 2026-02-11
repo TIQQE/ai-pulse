@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.sst/
+.env.*
+!.env.example
+dist/
+.turbo/
+*.tsbuildinfo
+.DS_Store

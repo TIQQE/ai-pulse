@@ -1,0 +1,45 @@
+{
+  "name": "ai-pulse-backend",
+  "version": "1.0.0",
+  "description": "SST.dev backend template for AWS serverless applications",
+  "main": "sst.config.ts",
+  "scripts": {
+    "start": "sst dev",
+    "deploy:test": "sst deploy --stage test",
+    "deploy:prod": "sst deploy --stage prod",
+    "remove": "sst remove",
+    "test": "jest --config jest.config.unit.ts",
+    "test:watch": "jest --config jest.config.unit.ts --watch",
+    "test:coverage": "jest --config jest.config.unit.ts --coverage",
+    "lint": "biome lint src/ tests/",
+    "lint:fix": "biome lint --write src/ tests/",
+    "format": "biome format --write src/ tests/",
+    "check": "biome check src/ tests/",
+    "check:fix": "biome check --write src/ tests/",
+    "typecheck": "tsc --noEmit",
+    "lint:full": "npm run lint && npm run typecheck",
+    "check:full": "npm run check && npm run typecheck"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@aws-sdk/client-apigatewaymanagementapi": "^3.910.0",
+    "@aws-sdk/client-dynamodb": "^3.910.0",
+    "@aws-sdk/lib-dynamodb": "^3.910.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.2.6",
+    "@types/aws-lambda": "^8.10.155",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.18.10",
+    "aws-sdk-client-mock": "^4.1.0",
+    "esbuild": "^0.25.11",
+    "jest": "^29.7.0",
+    "sst": "^3.17.19",
+    "ts-jest": "^29.4.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  },
+  "license": "MIT"
+}

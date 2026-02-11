@@ -1,0 +1,75 @@
+# Next.js Frontend Template - Cursor Rules
+
+## Project Overview
+This is a Next.js 16 template with App Router, TypeScript, Tailwind CSS 4, shadcn/ui components, and NextAuth v5 authentication.
+
+## Tech Stack
+- **Framework**: Next.js 16 with App Router (not Pages Router)
+- **Language**: TypeScript (strict mode)
+- **Styling**: Tailwind CSS 4 (uses new CSS-first configuration)
+- **UI Components**: shadcn/ui (Radix UI primitives)
+- **Authentication**: NextAuth.js v5 (next-auth)
+- **Icons**: Lucide React
+- **Linting/Formatting**: Biome (not ESLint/Prettier)
+
+## File Structure Conventions
+- Pages go in `app/(dashboard)/[page-name]/page.tsx` for protected routes
+- API routes go in `app/api/`
+- Reusable components go in `components/`
+- shadcn/ui components are in `components/ui/`
+- Utility functions go in `lib/utils.ts`
+- Authentication config is in `auth.ts`
+
+## Code Style Guidelines
+
+### Components
+- Use functional components with TypeScript
+- Prefer Server Components by default, add "use client" only when needed
+- Use named exports for components
+- Co-locate related files (component, types, utils)
+
+### Styling
+- Use Tailwind CSS utility classes
+- Follow mobile-first responsive design (sm:, md:, lg:)
+- Use CSS variables for theming (defined in globals.css)
+- Prefer `cn()` utility from `lib/utils` for conditional classes
+
+### shadcn/ui Components
+- Import from `@/components/ui/[component]`
+- Available components: button, card, input, separator, sheet, sidebar, skeleton, tooltip
+- Add new components with: `npx shadcn@latest add [component-name]`
+
+### Authentication
+- Use `auth()` from `@/auth` for server-side session
+- Use `useSession()` from `next-auth/react` for client-side
+- Protected routes are in `app/(dashboard)/` folder
+- Auth configuration is in `auth.ts`
+
+### Imports
+- Use `@/` path alias for imports (configured in tsconfig.json)
+- Group imports: React/Next, third-party, local components, utils, types
+
+### TypeScript
+- Always type function parameters and return types
+- Use interface for object shapes, type for unions/primitives
+- Avoid `any`, use `unknown` if type is truly unknown
+
+## Don't
+- Don't use ESLint or Prettier (use Biome instead)
+- Don't use Pages Router patterns (use App Router)
+- Don't use CSS modules (use Tailwind)
+- Don't install duplicate component libraries
+- Don't use `getServerSideProps` or `getStaticProps` (use Server Components)
+
+## Commands
+- `npm run dev` - Start dev server
+- `npm run build` - Production build
+- `npm run lint` - Run Biome linter
+- `npm run lint:fix` - Auto-fix lint issues
+- `npm run format` - Format with Biome
+
+## MCP Tools
+When using Cursor's MCP tools:
+- Use shadcn MCP to add new UI components
+- Components are automatically placed in `components/ui/`
+
