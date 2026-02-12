@@ -1,7 +1,7 @@
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
+import { generateMarkdown } from "@/libs/markdownExport";
 import { notOk404, notOk500 } from "@/libs/response";
 import { SessionRepo } from "@/libs/sessionRepo";
-import { generateMarkdown } from "@/libs/markdownExport";
 
 export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   try {
@@ -24,8 +24,6 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
     };
   } catch (error) {
     console.error("Error exporting markdown:", error);
-    return notOk500(
-      error instanceof Error ? error : new Error("Failed to export")
-    );
+    return notOk500(error instanceof Error ? error : new Error("Failed to export"));
   }
 };

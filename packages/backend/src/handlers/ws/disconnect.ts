@@ -10,9 +10,7 @@ export const handler: APIGatewayProxyWebsocketHandlerV2 = async (event) => {
     const connInfo = await SessionRepo.getConnectionInfo(connectionId);
     if (connInfo) {
       await SessionRepo.deleteConnection(connInfo.sessionCode, connectionId);
-      const participants = await SessionRepo.getParticipants(
-        connInfo.sessionCode
-      );
+      const participants = await SessionRepo.getParticipants(connInfo.sessionCode);
       await broadcastAll(connInfo.sessionCode, {
         type: "PARTICIPANT_JOINED",
         displayName: "",

@@ -36,8 +36,8 @@ export function IdeaGeneration({ submissions, onSubmit, onVote }: IdeaGeneration
   return (
     <div className="space-y-6 px-4 pb-4">
       <div className="text-center space-y-1">
-        <h2 className="text-xl font-bold">Ideas for Better AI Support</h2>
-        <p className="text-sm text-muted-foreground">
+        <h2 className="font-display text-xl font-bold text-white">Ideas for Better AI Support</h2>
+        <p className="text-sm text-[#6B7A99]">
           Brainstorm ideas, then vote on your favorites ({MAX_VOTES - votesUsed} stars left)
         </p>
       </div>
@@ -47,12 +47,12 @@ export function IdeaGeneration({ submissions, onSubmit, onVote }: IdeaGeneration
           placeholder="What if we could..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          className="h-12 text-base"
+          className="h-12 text-base bg-[#141E35] border-white/[0.06] text-white placeholder:text-[#6B7A99]"
         />
         <Button
           type="submit"
           disabled={!input.trim()}
-          className="h-12 px-6 bg-gradient-to-r from-violet-600 to-cyan-600 text-white"
+          className="h-12 px-6 bg-[#FF4F6F] text-white hover:bg-[#FF4F6F]/90"
         >
           Add
         </Button>
@@ -73,18 +73,18 @@ export function IdeaGeneration({ submissions, onSubmit, onVote }: IdeaGeneration
         {sorted.map((sub) => (
           <div
             key={sub.submissionId}
-            className="flex items-start justify-between bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border animate-in fade-in duration-300"
+            className="flex items-start justify-between bg-[#0D1425] border border-white/[0.06] rounded-xl p-4"
           >
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium">{sub.content}</p>
-              <p className="text-xs text-muted-foreground mt-1">- {sub.participantName}</p>
+              <p className="text-sm font-medium text-white">{sub.content}</p>
+              <p className="text-xs text-[#6B7A99] mt-1">- {sub.participantName}</p>
             </div>
             <Button
               variant={votedIds.has(sub.submissionId) ? "default" : "outline"}
               size="sm"
               onClick={() => handleVote(sub.submissionId)}
               disabled={votesUsed >= MAX_VOTES && !votedIds.has(sub.submissionId)}
-              className={`ml-2 shrink-0 ${votedIds.has(sub.submissionId) ? "bg-yellow-500 hover:bg-yellow-500" : ""}`}
+              className={`ml-2 shrink-0 ${votedIds.has(sub.submissionId) ? "bg-[#FFD700] text-[#060B18]" : "border-white/[0.06] text-[#E8E8E8]"}`}
             >
               {"\u2B50"} {sub.voteCount}
             </Button>
@@ -93,7 +93,7 @@ export function IdeaGeneration({ submissions, onSubmit, onVote }: IdeaGeneration
       </div>
 
       {submissions.length === 0 && (
-        <p className="text-center text-muted-foreground py-8">
+        <p className="text-center text-[#6B7A99] py-8">
           Share your ideas for better AI support!
         </p>
       )}

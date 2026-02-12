@@ -21,8 +21,6 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
     });
   } catch (error) {
     console.error("Error getting session:", error);
-    return notOk500(
-      error instanceof Error ? error : new Error("Failed to get session")
-    );
+    return notOk500(error instanceof Error ? error : new Error("Failed to get session"));
   }
 };

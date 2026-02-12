@@ -44,8 +44,8 @@ export function ToolDiscovery({ submissions, onSubmit, onVote }: ToolDiscoveryPr
   return (
     <div className="space-y-6 px-4 pb-4">
       <div className="text-center space-y-1">
-        <h2 className="text-xl font-bold">What AI tools do you use?</h2>
-        <p className="text-sm text-muted-foreground">Submit the tools you use, +1 ones you also use</p>
+        <h2 className="font-display text-xl font-bold text-white">What AI tools do you use?</h2>
+        <p className="text-sm text-[#6B7A99]">Submit the tools you use, +1 ones you also use</p>
       </div>
 
       <form onSubmit={handleSubmit} className="flex gap-2">
@@ -53,12 +53,12 @@ export function ToolDiscovery({ submissions, onSubmit, onVote }: ToolDiscoveryPr
           placeholder="e.g. ChatGPT, Copilot, Claude..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          className="h-12 text-base"
+          className="h-12 text-base bg-[#141E35] border-white/[0.06] text-white placeholder:text-[#6B7A99]"
         />
         <Button
           type="submit"
           disabled={!input.trim()}
-          className="h-12 px-6 bg-gradient-to-r from-violet-600 to-cyan-600 text-white"
+          className="h-12 px-6 bg-[#BFFF00] text-[#060B18] hover:bg-[#BFFF00]/90 font-semibold"
         >
           Add
         </Button>
@@ -68,11 +68,11 @@ export function ToolDiscovery({ submissions, onSubmit, onVote }: ToolDiscoveryPr
         {sorted.map((tool) => (
           <div
             key={tool.submissionId}
-            className="flex items-center justify-between bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border animate-in fade-in duration-300"
+            className="flex items-center justify-between bg-[#0D1425] border border-white/[0.06] rounded-xl p-4"
           >
             <div className="flex-1 min-w-0">
-              <span className="font-semibold text-base">{tool.name}</span>
-              <p className="text-xs text-muted-foreground truncate">
+              <span className="font-semibold text-base text-white">{tool.name}</span>
+              <p className="text-xs text-[#6B7A99] truncate">
                 {tool.voters.join(", ")}
               </p>
             </div>
@@ -80,7 +80,7 @@ export function ToolDiscovery({ submissions, onSubmit, onVote }: ToolDiscoveryPr
               variant="outline"
               size="sm"
               onClick={() => onVote(tool.submissionId, "plusone")}
-              className="ml-2 shrink-0"
+              className="ml-2 shrink-0 border-[#BFFF00]/30 text-[#BFFF00] hover:bg-[#BFFF00]/10"
             >
               +1 ({tool.count})
             </Button>
@@ -89,7 +89,7 @@ export function ToolDiscovery({ submissions, onSubmit, onVote }: ToolDiscoveryPr
       </div>
 
       {sorted.length === 0 && (
-        <p className="text-center text-muted-foreground py-8">
+        <p className="text-center text-[#6B7A99] py-8">
           Be the first to share a tool!
         </p>
       )}

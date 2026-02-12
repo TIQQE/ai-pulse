@@ -42,8 +42,8 @@ export function UseCaseSharing({ submissions, toolSubmissions, onSubmit, onVote 
   return (
     <div className="space-y-6 px-4 pb-4">
       <div className="text-center space-y-1">
-        <h2 className="text-xl font-bold">How do you use AI?</h2>
-        <p className="text-sm text-muted-foreground">Pick a tool and describe your use case</p>
+        <h2 className="font-display text-xl font-bold text-white">How do you use AI?</h2>
+        <p className="text-sm text-[#6B7A99]">Pick a tool and describe your use case</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3">
@@ -55,7 +55,7 @@ export function UseCaseSharing({ submissions, toolSubmissions, onSubmit, onVote 
               variant={selectedTool === tool ? "default" : "outline"}
               size="sm"
               onClick={() => setSelectedTool(tool)}
-              className={selectedTool === tool ? "bg-violet-600 text-white" : ""}
+              className={selectedTool === tool ? "bg-[#00E5CC] text-[#060B18]" : "border-white/[0.06] text-[#E8E8E8] hover:bg-white/5"}
             >
               {tool}
             </Button>
@@ -66,12 +66,12 @@ export function UseCaseSharing({ submissions, toolSubmissions, onSubmit, onVote 
             placeholder="Describe how you use it..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            className="h-12 text-base"
+            className="h-12 text-base bg-[#141E35] border-white/[0.06] text-white placeholder:text-[#6B7A99]"
           />
           <Button
             type="submit"
             disabled={!input.trim() || !selectedTool}
-            className="h-12 px-6 bg-gradient-to-r from-violet-600 to-cyan-600 text-white"
+            className="h-12 px-6 bg-[#00E5CC] text-[#060B18] hover:bg-[#00E5CC]/90 font-semibold"
           >
             Share
           </Button>
@@ -81,24 +81,24 @@ export function UseCaseSharing({ submissions, toolSubmissions, onSubmit, onVote 
       <div className="space-y-6">
         {[...byTool.entries()].map(([tool, subs]) => (
           <div key={tool}>
-            <h3 className="font-semibold text-sm text-violet-600 dark:text-violet-400 mb-2">{tool}</h3>
+            <h3 className="text-[#00E5CC] font-semibold text-sm mb-2">{tool}</h3>
             <div className="space-y-2">
               {subs
                 .sort((a, b) => b.voteCount - a.voteCount)
                 .map((sub) => (
                   <div
                     key={sub.submissionId}
-                    className="flex items-start justify-between bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border animate-in fade-in duration-300"
+                    className="flex items-start justify-between bg-[#0D1425] border border-white/[0.06] rounded-xl p-4"
                   >
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm">{sub.content}</p>
-                      <p className="text-xs text-muted-foreground mt-1">- {sub.participantName}</p>
+                      <p className="text-sm text-white">{sub.content}</p>
+                      <p className="text-xs text-[#6B7A99] mt-1">- {sub.participantName}</p>
                     </div>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => onVote(sub.submissionId)}
-                      className="ml-2 shrink-0"
+                      className="ml-2 shrink-0 text-[#00E5CC] hover:bg-[#00E5CC]/10"
                     >
                       <span className="mr-1">&#x25B2;</span>
                       {sub.voteCount}
@@ -111,7 +111,7 @@ export function UseCaseSharing({ submissions, toolSubmissions, onSubmit, onVote 
       </div>
 
       {submissions.length === 0 && (
-        <p className="text-center text-muted-foreground py-8">
+        <p className="text-center text-[#6B7A99] py-8">
           Share how you use AI in your work!
         </p>
       )}

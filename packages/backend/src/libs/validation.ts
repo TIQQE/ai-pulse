@@ -1,44 +1,20 @@
-import type { CreateItemRequest } from "@/types/item";
-
 /**
  * Validation utilities for request parsing and validation
- *
- * This keeps validation logic centralized and reusable across handlers.
  */
 
 export class ValidationUtils {
   /**
-   * Parse and validate the request body for creating an item
+   * Parse JSON body from request
    */
-  static parseAndValidateCreateItemRequest(body: string | null): CreateItemRequest {
+  static parseBody<T>(body: string | null): T {
     if (!body) {
       throw new Error("Request body is required");
     }
-
-    let requestData: CreateItemRequest;
     try {
-      requestData = JSON.parse(body) as CreateItemRequest;
-    } catch (_parseError) {
-      console.warn("Invalid JSON in request body? Try to base64 decode it?");
-
-      try {
-        const decoded = Buffer.from(body, "base64");
-
-        requestData = JSON.parse(decoded.toString());
-      } catch (_e) {
-        throw new Error("Invalid JSON in request body");
-      }
+      return JSON.parse(body) as T;
+    } catch {
+      throw new Error("Invalid JSON in request body");
     }
-
-    if (!requestData.name) {
-      throw new Error("Field 'name' is required");
-    }
-
-    return {
-      name: requestData.name,
-      description: requestData.description,
-      category: requestData.category,
-    };
   }
 
   /**

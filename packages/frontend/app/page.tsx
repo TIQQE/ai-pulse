@@ -1,17 +1,24 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useState, useEffect } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { Suspense } from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
 
-export default function JoinPage() {
+function JoinForm() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [code, setCode] = useState("")
   const [name, setName] = useState("")
+
+  // Pre-fill code from ?code= query param (QR code scans)
+  useEffect(() => {
+    const codeParam = searchParams.get("code")
+    if (codeParam) setCode(codeParam.toLowerCase())
+  }, [searchParams])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
@@ -39,45 +46,42 @@ export default function JoinPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-violet-50 via-white to-cyan-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 p-4">
-      <Card className="w-full max-w-md shadow-2xl border-2 dark:border-gray-700">
-        <CardHeader className="space-y-4 text-center pb-8">
-          <div className="mx-auto w-20 h-20 bg-gradient-to-br from-violet-500 to-cyan-500 rounded-2xl flex items-center justify-center shadow-lg">
-            <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <div className="min-h-screen flex items-center justify-center bg-[#060B18] p-4">
+      <div className="w-full max-w-md">
+        <div className="space-y-4 text-center pb-8">
+          <div className="mx-auto w-16 h-16 bg-[#BFFF00]/10 rounded-2xl flex items-center justify-center">
+            <svg className="w-10 h-10 text-[#BFFF00]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
           </div>
           <div className="space-y-2">
-            <CardTitle className="text-4xl font-bold bg-gradient-to-r from-violet-600 to-cyan-600 bg-clip-text text-transparent">
+            <h1 className="text-4xl font-display font-bold text-[#BFFF00]">
               AI Pulse
-            </CardTitle>
-            <CardDescription className="text-base">
+            </h1>
+            <p className="text-base text-[#6B7A99]">
               Share your AI experience. Earn points. Build together.
-            </CardDescription>
+            </p>
           </div>
-        </CardHeader>
+        </div>
 
-        <CardContent className="space-y-6 pb-8">
+        <div className="space-y-6 pb-8">
           <form onSubmit={handleJoin} className="space-y-4">
             <div className="space-y-2">
-              <label htmlFor="code" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label htmlFor="code" className="text-sm font-medium text-[#6B7A99]">
                 Session Code
               </label>
               <Input
                 id="code"
                 type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                maxLength={4}
-                placeholder="1234"
+                placeholder="swift-fox"
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                className="h-14 text-center text-3xl font-mono tracking-[0.5em] placeholder:tracking-[0.5em]"
+                onChange={(e) => setCode(e.target.value.toLowerCase())}
+                className="h-14 text-center text-2xl font-mono tracking-[0.15em] bg-[#141E35] border-white/[0.06] text-white placeholder:text-[#6B7A99]"
                 required
               />
             </div>
             <div className="space-y-2">
-              <label htmlFor="name" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label htmlFor="name" className="text-sm font-medium text-[#6B7A99]">
                 Your Name
               </label>
               <Input
@@ -86,21 +90,21 @@ export default function JoinPage() {
                 placeholder="Enter your name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="h-12"
+                className="h-12 bg-[#141E35] border-white/[0.06] text-white placeholder:text-[#6B7A99]"
                 required
               />
             </div>
 
             {error && (
-              <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3">
-                <p className="text-sm text-red-800 dark:text-red-200">{error}</p>
+              <div className="bg-[#FF4F6F]/10 border border-[#FF4F6F]/30 rounded-lg p-3">
+                <p className="text-sm text-[#FF4F6F]">{error}</p>
               </div>
             )}
 
             <Button
               type="submit"
-              disabled={loading || code.length !== 4 || !name}
-              className="w-full h-12 text-lg font-semibold bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-700 hover:to-cyan-700 text-white"
+              disabled={loading || !code.trim() || !name}
+              className="w-full h-12 text-lg font-semibold bg-[#BFFF00] text-[#060B18] hover:bg-[#BFFF00]/90"
             >
               {loading ? "Joining..." : "Join Session"}
             </Button>
@@ -108,29 +112,34 @@ export default function JoinPage() {
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-gray-300 dark:border-gray-700" />
+              <span className="w-full border-t border-[#6B7A99]/30" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white dark:bg-gray-800 px-2 text-gray-500">or</span>
+              <span className="bg-[#060B18] px-2 text-[#6B7A99]">or</span>
             </div>
           </div>
 
           <Button
             variant="outline"
-            className="w-full h-11"
+            className="w-full h-11 border-white/[0.06] text-[#E8E8E8] hover:bg-white/5"
             onClick={() => router.push("/create")}
           >
             Create New Session
           </Button>
-        </CardContent>
-      </Card>
-
-      {/* Decorative blobs */}
-      <div className="fixed top-0 left-0 w-full h-full pointer-events-none overflow-hidden -z-10">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-violet-400 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob" />
-        <div className="absolute top-40 right-10 w-72 h-72 bg-cyan-400 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-2000" />
-        <div className="absolute -bottom-8 left-1/2 w-72 h-72 bg-pink-400 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-4000" />
+        </div>
       </div>
     </div>
+  )
+}
+
+export default function JoinPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-[#060B18]">
+        <div className="text-[#6B7A99]">Loading...</div>
+      </div>
+    }>
+      <JoinForm />
+    </Suspense>
   )
 }

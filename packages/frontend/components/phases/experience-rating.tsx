@@ -15,13 +15,13 @@ interface ExperienceRatingProps {
 }
 
 export function ExperienceRating({ submissions, ratings, onRate, onSubmit, onReact }: ExperienceRatingProps) {
-  const [ratedStatements, setRatedStatements] = useState<Set<string>>(new Set())
+  const [myRatings, setMyRatings] = useState<Record<string, number>>({})
   const [storyInput, setStoryInput] = useState("")
   const [storyType, setStoryType] = useState<"win" | "challenge">("win")
 
   const handleRate = (statementId: string, rating: number) => {
     onRate(statementId, rating)
-    setRatedStatements((prev) => new Set([...prev, statementId]))
+    setMyRatings((prev) => ({ ...prev, [statementId]: rating }))
   }
 
   const handleStorySubmit = (e: React.FormEvent) => {
@@ -37,31 +37,30 @@ export function ExperienceRating({ submissions, ratings, onRate, onSubmit, onRea
   return (
     <div className="space-y-8 px-4 pb-4">
       <div className="text-center space-y-1">
-        <h2 className="text-xl font-bold">Your AI Experience</h2>
-        <p className="text-sm text-muted-foreground">Rate these statements, then share your stories</p>
+        <h2 className="font-display text-xl font-bold text-white">Your AI Experience</h2>
+        <p className="text-sm text-[#6B7A99]">Rate these statements, then share your stories</p>
       </div>
 
       {/* Rating section */}
       <div className="space-y-4">
-        <h3 className="font-semibold text-sm text-violet-600">Rate Your Experience</h3>
+        <h3 className="text-[#FFB800] font-semibold text-sm">Rate Your Experience</h3>
         {RATING_STATEMENTS.map((stmt) => {
           const ratingData = ratings.find((r) => r.statementId === stmt.id)
-          const rated = ratedStatements.has(stmt.id)
+          const myRating = myRatings[stmt.id]
 
           return (
-            <div key={stmt.id} className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-sm border space-y-2">
-              <p className="text-sm font-medium">{stmt.text}</p>
+            <div key={stmt.id} className="bg-[#0D1425] border border-white/[0.06] rounded-xl p-4 space-y-2">
+              <p className="text-sm font-medium text-white">{stmt.text}</p>
               <div className="flex items-center justify-between">
                 <div className="flex gap-1">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <button
                       key={n}
                       onClick={() => handleRate(stmt.id, n)}
-                      disabled={rated}
                       className={`w-10 h-10 rounded-lg text-sm font-bold transition-all ${
-                        rated
-                          ? "bg-gray-100 dark:bg-gray-700 cursor-default"
-                          : "bg-gray-100 dark:bg-gray-700 hover:bg-violet-100 dark:hover:bg-violet-900 hover:scale-110 active:scale-95"
+                        myRating === n
+                          ? "bg-[#FFB800] text-[#060B18] scale-110"
+                          : "bg-[#141E35] text-white hover:bg-[#FFB800]/20 hover:scale-110 active:scale-95"
                       }`}
                     >
                       {n}
@@ -69,8 +68,8 @@ export function ExperienceRating({ submissions, ratings, onRate, onSubmit, onRea
                   ))}
                 </div>
                 {ratingData && (
-                  <span className="text-sm text-muted-foreground">
-                    avg: <span className="font-bold text-violet-600">{ratingData.averageRating}</span>
+                  <span className="text-sm text-[#6B7A99]">
+                    avg: <span className="font-bold text-[#FFB800]">{ratingData.averageRating}</span>
                     <span className="text-xs ml-1">({ratingData.totalRatings})</span>
                   </span>
                 )}
@@ -82,13 +81,13 @@ export function ExperienceRating({ submissions, ratings, onRate, onSubmit, onRea
 
       {/* Stories section */}
       <div className="space-y-4">
-        <h3 className="font-semibold text-sm text-violet-600">Share Your Stories</h3>
+        <h3 className="text-[#FFB800] font-semibold text-sm">Share Your Stories</h3>
         <div className="flex gap-2">
           <Button
             variant={storyType === "win" ? "default" : "outline"}
             size="sm"
             onClick={() => setStoryType("win")}
-            className={storyType === "win" ? "bg-green-600 text-white" : ""}
+            className={storyType === "win" ? "bg-emerald-600 text-white" : "border-white/[0.06] text-[#E8E8E8] hover:bg-white/5"}
           >
             Win
           </Button>
@@ -96,7 +95,7 @@ export function ExperienceRating({ submissions, ratings, onRate, onSubmit, onRea
             variant={storyType === "challenge" ? "default" : "outline"}
             size="sm"
             onClick={() => setStoryType("challenge")}
-            className={storyType === "challenge" ? "bg-orange-600 text-white" : ""}
+            className={storyType === "challenge" ? "bg-orange-600 text-white" : "border-white/[0.06] text-[#E8E8E8] hover:bg-white/5"}
           >
             Challenge
           </Button>
@@ -106,12 +105,12 @@ export function ExperienceRating({ submissions, ratings, onRate, onSubmit, onRea
             placeholder={storyType === "win" ? "My biggest AI win..." : "My biggest AI challenge..."}
             value={storyInput}
             onChange={(e) => setStoryInput(e.target.value)}
-            className="h-12 text-base"
+            className="h-12 text-base bg-[#141E35] border-white/[0.06] text-white placeholder:text-[#6B7A99]"
           />
           <Button
             type="submit"
             disabled={!storyInput.trim()}
-            className="h-12 px-6 bg-gradient-to-r from-violet-600 to-cyan-600 text-white"
+            className="h-12 px-6 bg-[#FFB800] text-[#060B18] hover:bg-[#FFB800]/90"
           >
             Share
           </Button>
@@ -119,13 +118,13 @@ export function ExperienceRating({ submissions, ratings, onRate, onSubmit, onRea
 
         {wins.length > 0 && (
           <div>
-            <h4 className="text-xs font-semibold text-green-600 mb-2 uppercase">Wins</h4>
+            <h4 className="text-xs font-semibold text-emerald-500 mb-2 uppercase">Wins</h4>
             <div className="space-y-2">
               {wins.map((sub) => (
-                <div key={sub.submissionId} className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-4">
-                  <p className="text-sm">{sub.content}</p>
+                <div key={sub.submissionId} className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4">
+                  <p className="text-sm text-white">{sub.content}</p>
                   <div className="flex items-center justify-between mt-2">
-                    <p className="text-xs text-muted-foreground">- {sub.participantName}</p>
+                    <p className="text-xs text-[#6B7A99]">- {sub.participantName}</p>
                     <div className="flex gap-1">
                       {["fire", "heart", "100"].map((r) => (
                         <button
@@ -147,13 +146,13 @@ export function ExperienceRating({ submissions, ratings, onRate, onSubmit, onRea
 
         {challenges.length > 0 && (
           <div>
-            <h4 className="text-xs font-semibold text-orange-600 mb-2 uppercase">Challenges</h4>
+            <h4 className="text-xs font-semibold text-orange-500 mb-2 uppercase">Challenges</h4>
             <div className="space-y-2">
               {challenges.map((sub) => (
-                <div key={sub.submissionId} className="bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-xl p-4">
-                  <p className="text-sm">{sub.content}</p>
+                <div key={sub.submissionId} className="bg-orange-500/10 border border-orange-500/20 rounded-xl p-4">
+                  <p className="text-sm text-white">{sub.content}</p>
                   <div className="flex items-center justify-between mt-2">
-                    <p className="text-xs text-muted-foreground">- {sub.participantName}</p>
+                    <p className="text-xs text-[#6B7A99]">- {sub.participantName}</p>
                     <div className="flex gap-1">
                       {["fire", "heart", "100"].map((r) => (
                         <button

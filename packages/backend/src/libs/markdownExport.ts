@@ -1,34 +1,18 @@
+import { DEFAULT_PHASES } from "@/types/session";
+import type { PhaseDefinition } from "@/types/session";
 import { SessionRepo } from "./sessionRepo";
-import { RATING_STATEMENTS } from "@/types/session";
 
 export async function generateMarkdown(sessionCode: string): Promise<string> {
   const session = await SessionRepo.getSession(sessionCode);
   if (!session) throw new Error("Session not found");
 
   const participants = await SessionRepo.getParticipants(sessionCode);
-  const toolSubmissions = await SessionRepo.getSubmissionsByPhase(
-    sessionCode,
-    "TOOL_DISCOVERY"
-  );
-  const useCaseSubmissions = await SessionRepo.getSubmissionsByPhase(
-    sessionCode,
-    "USE_CASE_SHARING"
-  );
-  const experienceSubmissions = await SessionRepo.getSubmissionsByPhase(
-    sessionCode,
-    "EXPERIENCE_RATING"
-  );
-  const ideaSubmissions = await SessionRepo.getSubmissionsByPhase(
-    sessionCode,
-    "IDEA_GENERATION"
-  );
+  const phases = session.phases || DEFAULT_PHASES;
 
   const lines: string[] = [];
 
   lines.push(`# AI Pulse: ${session.name}`);
-  lines.push(
-    `**Date**: ${new Date(session.createdAt).toLocaleDateString()}`
-  );
+  lines.push(`**Date**: ${new Date(session.createdAt).toLocaleDateString()}`);
   lines.push(`**Participants**: ${participants.length}`);
   lines.push("");
   lines.push("---");
@@ -39,140 +23,33 @@ export async function generateMarkdown(sessionCode: string): Promise<string> {
   lines.push("---");
   lines.push("");
 
-  // Round 1: Tools
-  lines.push("## Round 1: AI Tools We Use");
-  lines.push("");
-  if (toolSubmissions.length > 0) {
-    const toolMap = new Map<
-      string,
-      { count: number; names: string[] }
-    >();
-    for (const sub of toolSubmissions) {
-      const key = sub.content.toLowerCase().trim();
-      const existing = toolMap.get(key);
-      if (existing) {
-        existing.count += 1 + sub.voteCount;
-        if (!existing.names.includes(sub.content))
-          existing.names.push(sub.content);
-      } else {
-        toolMap.set(key, {
-          count: 1 + sub.voteCount,
-          names: [sub.content],
-        });
+  for (let i = 0; i < phases.length; i++) {
+    const phase = phases[i];
+    const roundNum = i + 1;
+
+    lines.push(`## Round ${roundNum}: ${phase.title}`);
+    lines.push("");
+
+    const submissions = await SessionRepo.getSubmissionsByPhase(sessionCode, phase.id);
+
+    switch (phase.type) {
+      case "brainstorm": {
+        await renderBrainstormPhase(lines, phase, submissions);
+        break;
+      }
+      case "discuss": {
+        await renderDiscussPhase(lines, submissions);
+        break;
+      }
+      case "rate": {
+        await renderRatePhase(lines, phase, submissions, sessionCode);
+        break;
       }
     }
-    const sorted = [...toolMap.entries()].sort(
-      (a, b) => b[1].count - a[1].count
-    );
-    lines.push("### Tools (by popularity)");
-    sorted.forEach(([, tool], i) => {
-      lines.push(
-        `${i + 1}. **${tool.names[0]}** - mentioned by ${tool.count} people`
-      );
-    });
-  } else {
-    lines.push("*No tools were submitted*");
-  }
-  lines.push("");
-  lines.push("---");
-  lines.push("");
 
-  // Round 2: Use Cases
-  lines.push("## Round 2: How We Use AI");
-  lines.push("");
-  if (useCaseSubmissions.length > 0) {
-    const byTool = new Map<string, typeof useCaseSubmissions>();
-    for (const sub of useCaseSubmissions) {
-      const tool = sub.toolRef || "General";
-      if (!byTool.has(tool)) byTool.set(tool, []);
-      byTool.get(tool)!.push(sub);
-    }
-    for (const [tool, subs] of byTool) {
-      lines.push(`### ${tool}`);
-      const sorted = subs.sort((a, b) => b.voteCount - a.voteCount);
-      for (const sub of sorted) {
-        const votes =
-          sub.voteCount > 0 ? ` (${sub.voteCount} upvotes)` : "";
-        lines.push(
-          `- "${sub.content}" - *${sub.participantName}*${votes}`
-        );
-      }
-      lines.push("");
-    }
-  } else {
-    lines.push("*No use cases were submitted*");
-  }
-  lines.push("---");
-  lines.push("");
-
-  // Round 3: Experience
-  lines.push("## Round 3: Our Experience");
-  lines.push("");
-  lines.push("### Sentiment Ratings (1-5 scale)");
-  lines.push("| Statement | Average | Responses |");
-  lines.push("|-----------|---------|-----------|");
-  for (const stmt of RATING_STATEMENTS) {
-    const ratings = await SessionRepo.getRatingsByStatement(
-      sessionCode,
-      stmt.id
-    );
-    if (ratings.length > 0) {
-      const avg =
-        ratings.reduce((sum, r) => sum + r.rating, 0) / ratings.length;
-      lines.push(
-        `| ${stmt.text} | ${avg.toFixed(1)} | ${ratings.length} |`
-      );
-    } else {
-      lines.push(`| ${stmt.text} | - | 0 |`);
-    }
-  }
-  lines.push("");
-
-  const wins = experienceSubmissions.filter((s) => s.toolRef === "win");
-  const challenges = experienceSubmissions.filter(
-    (s) => s.toolRef === "challenge"
-  );
-
-  if (wins.length > 0) {
-    lines.push("### Wins");
-    for (const sub of wins) {
-      lines.push(`- "${sub.content}" - *${sub.participantName}*`);
-    }
+    lines.push("---");
     lines.push("");
   }
-
-  if (challenges.length > 0) {
-    lines.push("### Challenges");
-    for (const sub of challenges) {
-      lines.push(`- "${sub.content}" - *${sub.participantName}*`);
-    }
-    lines.push("");
-  }
-
-  lines.push("---");
-  lines.push("");
-
-  // Round 4: Ideas
-  lines.push("## Round 4: Ideas for Better AI Support");
-  lines.push("");
-  if (ideaSubmissions.length > 0) {
-    lines.push("### Top Ideas (by votes)");
-    const sorted = ideaSubmissions.sort(
-      (a, b) => b.voteCount - a.voteCount
-    );
-    sorted.forEach((sub, i) => {
-      const stars =
-        sub.voteCount > 0 ? ` (${sub.voteCount} stars)` : "";
-      lines.push(
-        `${i + 1}. **"${sub.content}"** - *${sub.participantName}*${stars}`
-      );
-    });
-  } else {
-    lines.push("*No ideas were submitted*");
-  }
-  lines.push("");
-  lines.push("---");
-  lines.push("");
 
   // Leaderboard
   lines.push("## Leaderboard");
@@ -186,16 +63,116 @@ export async function generateMarkdown(sessionCode: string): Promise<string> {
     else if (i === 1) title = "Prompt Master";
     else if (i === 2) title = "Digital Pioneer";
     else if (i < sorted.length / 2) title = "AI Enthusiast";
-    lines.push(
-      `| ${i + 1} | ${p.displayName} | ${p.points} | ${title} |`
-    );
+    lines.push(`| ${i + 1} | ${p.displayName} | ${p.points} | ${title} |`);
   });
   lines.push("");
   lines.push("---");
   lines.push("");
-  lines.push(
-    `*Generated by AI Pulse on ${new Date().toLocaleDateString()}*`
-  );
+  lines.push(`*Generated by AI Pulse on ${new Date().toLocaleDateString()}*`);
 
   return lines.join("\n");
+}
+
+async function renderBrainstormPhase(
+  lines: string[],
+  phase: PhaseDefinition,
+  submissions: any[],
+): Promise<void> {
+  if (submissions.length > 0) {
+    if (phase.voteStyle === "plusone") {
+      // Aggregate duplicates like the old tool-discovery logic
+      const itemMap = new Map<string, { count: number; names: string[] }>();
+      for (const sub of submissions) {
+        const key = sub.content.toLowerCase().trim();
+        const existing = itemMap.get(key);
+        if (existing) {
+          existing.count += 1 + sub.voteCount;
+          if (!existing.names.includes(sub.content)) existing.names.push(sub.content);
+        } else {
+          itemMap.set(key, {
+            count: 1 + sub.voteCount,
+            names: [sub.content],
+          });
+        }
+      }
+      const sorted = [...itemMap.entries()].sort((a, b) => b[1].count - a[1].count);
+      lines.push(`### ${phase.shortLabel} (by popularity)`);
+      sorted.forEach(([, item], i) => {
+        lines.push(`${i + 1}. **${item.names[0]}** - mentioned by ${item.count} people`);
+      });
+    } else {
+      // star/upvote style - sort by votes
+      lines.push(`### Top ${phase.shortLabel} (by votes)`);
+      const sorted = submissions.sort((a, b) => b.voteCount - a.voteCount);
+      sorted.forEach((sub, i) => {
+        const votes = sub.voteCount > 0 ? ` (${sub.voteCount} ${phase.voteStyle === "star" ? "stars" : "votes"})` : "";
+        lines.push(`${i + 1}. **"${sub.content}"** - *${sub.participantName}*${votes}`);
+      });
+    }
+  } else {
+    lines.push(`*No ${phase.shortLabel.toLowerCase()} were submitted*`);
+  }
+  lines.push("");
+}
+
+async function renderDiscussPhase(
+  lines: string[],
+  submissions: any[],
+): Promise<void> {
+  if (submissions.length > 0) {
+    const byRef = new Map<string, typeof submissions>();
+    for (const sub of submissions) {
+      const ref = sub.toolRef || "General";
+      if (!byRef.has(ref)) byRef.set(ref, []);
+      byRef.get(ref)!.push(sub);
+    }
+    for (const [ref, subs] of byRef) {
+      lines.push(`### ${ref}`);
+      const sorted = subs.sort((a, b) => b.voteCount - a.voteCount);
+      for (const sub of sorted) {
+        const votes = sub.voteCount > 0 ? ` (${sub.voteCount} upvotes)` : "";
+        lines.push(`- "${sub.content}" - *${sub.participantName}*${votes}`);
+      }
+      lines.push("");
+    }
+  } else {
+    lines.push("*No submissions were shared*");
+  }
+}
+
+async function renderRatePhase(
+  lines: string[],
+  phase: PhaseDefinition,
+  submissions: any[],
+  sessionCode: string,
+): Promise<void> {
+  const statements = phase.statements || [];
+
+  if (statements.length > 0) {
+    lines.push("### Sentiment Ratings (1-5 scale)");
+    lines.push("| Statement | Average | Responses |");
+    lines.push("|-----------|---------|-----------|");
+    for (const stmt of statements) {
+      const ratings = await SessionRepo.getRatingsByStatement(sessionCode, stmt.id);
+      if (ratings.length > 0) {
+        const avg = ratings.reduce((sum, r) => sum + r.rating, 0) / ratings.length;
+        lines.push(`| ${stmt.text} | ${avg.toFixed(1)} | ${ratings.length} |`);
+      } else {
+        lines.push(`| ${stmt.text} | - | 0 |`);
+      }
+    }
+    lines.push("");
+  }
+
+  const categories = phase.storyCategories || [];
+  for (const cat of categories) {
+    const catSubmissions = submissions.filter((s) => s.toolRef === cat.id || s.submissionType === cat.id);
+    if (catSubmissions.length > 0) {
+      lines.push(`### ${cat.label}s`);
+      for (const sub of catSubmissions) {
+        lines.push(`- "${sub.content}" - *${sub.participantName}*`);
+      }
+      lines.push("");
+    }
+  }
 }

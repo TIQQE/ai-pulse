@@ -24,7 +24,7 @@ export function Leaderboard({ entries, myParticipantId, compact = false }: Leade
   return (
     <div className="space-y-2">
       {!compact && (
-        <h3 className="text-lg font-bold text-center mb-4">Leaderboard</h3>
+        <h3 className="text-lg font-display font-bold text-white text-center mb-4">Leaderboard</h3>
       )}
       <div className="space-y-1">
         {displayEntries.map((entry, index) => (
@@ -32,38 +32,38 @@ export function Leaderboard({ entries, myParticipantId, compact = false }: Leade
             key={entry.participantId}
             className={`flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-500 ${
               entry.participantId === myParticipantId
-                ? "ring-2 ring-violet-500 bg-violet-50 dark:bg-violet-900/20"
-                : "bg-gray-50 dark:bg-gray-800/50"
+                ? "ring-2 ring-[#BFFF00] bg-[#BFFF00]/10"
+                : "bg-[#0D1425]/50"
             }`}
           >
             <div className="flex items-center gap-2">
               <span
                 className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
-                  RANK_STYLES[index] || "bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
+                  RANK_STYLES[index] || "bg-[#0D1425] text-[#6B7A99]"
                 }`}
               >
                 {index + 1}
               </span>
-              <span className="text-sm font-medium truncate max-w-[120px]">
+              <span className="text-sm font-medium text-white truncate max-w-[120px]">
                 {entry.displayName}
               </span>
             </div>
-            <span className="text-sm font-bold text-violet-600 dark:text-violet-400">
+            <span className="text-sm font-bold text-[#BFFF00]">
               {entry.points} pts
             </span>
           </div>
         ))}
       </div>
       {compact && myRank >= 3 && myEntry && (
-        <div className="border-t pt-2 mt-2">
-          <div className="flex items-center justify-between px-3 py-2 rounded-lg ring-2 ring-violet-500 bg-violet-50 dark:bg-violet-900/20">
+        <div className="border-t border-[#6B7A99]/30 pt-2 mt-2">
+          <div className="flex items-center justify-between px-3 py-2 rounded-lg ring-2 ring-[#BFFF00] bg-[#BFFF00]/10">
             <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-gray-200 dark:bg-gray-700">
+              <span className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-[#0D1425] text-[#6B7A99]">
                 {myRank + 1}
               </span>
-              <span className="text-sm font-medium">You</span>
+              <span className="text-sm font-medium text-white">You</span>
             </div>
-            <span className="text-sm font-bold text-violet-600">{myEntry.points} pts</span>
+            <span className="text-sm font-bold text-[#BFFF00]">{myEntry.points} pts</span>
           </div>
         </div>
       )}

@@ -16,14 +16,15 @@ export function useWebSocket(): UseWebSocketReturn {
   const [lastMessage, setLastMessage] = useState<any | null>(null)
   const wsRef = useRef<WebSocket | null>(null)
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const intentionalCloseRef = useRef(false)
 
   const connect = useCallback(() => {
     if (wsRef.current?.readyState === WebSocket.OPEN) return
 
+    intentionalCloseRef.current = false
     const ws = new WebSocket(WS_URL)
 
     ws.onopen = () => {
-      console.log("WebSocket connected")
       setIsConnected(true)
     }
 
@@ -31,22 +32,22 @@ export function useWebSocket(): UseWebSocketReturn {
       try {
         const data = JSON.parse(event.data)
         setLastMessage(data)
-      } catch (e) {
-        console.error("Failed to parse message:", e)
+      } catch {
+        // ignore parse errors
       }
     }
 
     ws.onclose = () => {
-      console.log("WebSocket disconnected")
       setIsConnected(false)
-      // Auto-reconnect after 2 seconds
-      reconnectTimeoutRef.current = setTimeout(() => {
-        connect()
-      }, 2000)
+      if (!intentionalCloseRef.current) {
+        reconnectTimeoutRef.current = setTimeout(() => {
+          connect()
+        }, 2000)
+      }
     }
 
-    ws.onerror = (error) => {
-      console.error("WebSocket error:", error)
+    ws.onerror = () => {
+      // Errors are handled by onclose reconnect logic
     }
 
     wsRef.current = ws
@@ -55,6 +56,7 @@ export function useWebSocket(): UseWebSocketReturn {
   useEffect(() => {
     connect()
     return () => {
+      intentionalCloseRef.current = true
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current)
       }
@@ -69,6 +71,7 @@ export function useWebSocket(): UseWebSocketReturn {
   }, [])
 
   const disconnect = useCallback(() => {
+    intentionalCloseRef.current = true
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current)
     }

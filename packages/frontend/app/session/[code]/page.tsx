@@ -1,23 +1,44 @@
 "use client"
 
-import { useEffect, useState, use } from "react"
+import { useEffect, useState, useCallback, use } from "react"
+import { AnimatePresence, motion } from "motion/react"
 import { useSession } from "@/hooks/use-session"
+import { TopBar } from "@/components/navigation/top-bar"
+import { TabBar } from "@/components/navigation/tab-bar"
+import { TabContent } from "@/components/navigation/tab-content"
+import { SpotlightBanner } from "@/components/navigation/spotlight-banner"
 import { PointsToast } from "@/components/gamification/points-toast"
-import { Leaderboard } from "@/components/gamification/leaderboard"
-import { Lobby } from "@/components/phases/lobby"
-import { ToolDiscovery } from "@/components/phases/tool-discovery"
-import { UseCaseSharing } from "@/components/phases/use-case-sharing"
-import { ExperienceRating } from "@/components/phases/experience-rating"
-import { IdeaGeneration } from "@/components/phases/idea-generation"
-import { Results } from "@/components/phases/results"
-import { PHASE_ORDER } from "@/lib/types"
+import { AchievementToast } from "@/components/gamification/achievement-toast"
+import { ActivityFeed } from "@/components/activity/activity-feed"
+import { TimerOverlay } from "@/components/activity/timer-overlay"
+import { QuickPoll } from "@/components/activity/quick-poll"
+import { getPhaseAccent } from "@/lib/types"
+import { getSoundEnabled, setSoundEnabled } from "@/lib/sounds"
+import type { SubmissionData } from "@/lib/types"
 
-export default function SessionPage({ params }: { params: Promise<{ code: string }> }) {
+export default function SessionPage({
+  params,
+}: { params: Promise<{ code: string }> }) {
   const { code } = use(params)
   const [joined, setJoined] = useState(false)
-  const [toolSubmissions, setToolSubmissions] = useState<any[]>([])
+  const [showActivity, setShowActivity] = useState(false)
+  const [soundEnabled, setSoundOn] = useState(true)
+  const [dismissedSpotlight, setDismissedSpotlight] = useState<string | null>(
+    null
+  )
   const session = useSession()
 
+  // Init sound toggle from localStorage after mount
+  useEffect(() => {
+    setSoundOn(getSoundEnabled())
+  }, [])
+
+  // Reset joined state when connection drops
+  useEffect(() => {
+    if (!session.isConnected) setJoined(false)
+  }, [session.isConnected])
+
+  // Auto-join on connect
   useEffect(() => {
     if (!joined && session.isConnected) {
       const name = sessionStorage.getItem("ai-pulse-name")
@@ -28,119 +49,140 @@ export default function SessionPage({ params }: { params: Promise<{ code: string
     }
   }, [session.isConnected, joined, code, session.join])
 
-  // Track tool submissions across phases
-  useEffect(() => {
-    if (session.phase === "USE_CASE_SHARING" && toolSubmissions.length === 0) {
-      // Save current submissions as tool submissions when moving to phase 2
-      setToolSubmissions(session.submissions)
-    }
-  }, [session.phase, session.submissions, toolSubmissions.length])
+  const toggleSound = useCallback(() => {
+    setSoundOn((prev) => {
+      setSoundEnabled(!prev)
+      return !prev
+    })
+  }, [])
 
-  // Store tool submissions when phase changes from TOOL_DISCOVERY
-  useEffect(() => {
-    if (session.phase === "TOOL_DISCOVERY") {
-      setToolSubmissions(session.submissions)
+  // Navigate to spotlight phase
+  const handleSpotlightNavigate = useCallback(() => {
+    if (session.spotlightPhase) {
+      session.setActiveTab(session.spotlightPhase)
+      setDismissedSpotlight(session.spotlightPhase)
     }
-  }, [session.phase, session.submissions])
+  }, [session.spotlightPhase, session.setActiveTab])
 
-  const currentPhaseIndex = PHASE_ORDER.indexOf(session.phase)
+  // Reset dismissed spotlight when it changes
+  useEffect(() => {
+    setDismissedSpotlight(null)
+  }, [session.spotlightPhase])
+
+  // Flatten all submissions from submissionsByPhase for TabContent
+  const allSubmissions: SubmissionData[] = Object.entries(
+    session.submissionsByPhase
+  ).flatMap(([phase, subs]) =>
+    (subs || []).map((s) => ({
+      ...s,
+      phase: s.phase || phase,
+    }))
+  )
+
+  // Background glow based on active tab
+  const accent = getPhaseAccent(session.activeTab, session.phaseDefinitions)
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-950">
+    <div
+      className="min-h-screen bg-[#060B18] text-white transition-all duration-700"
+      style={{
+        backgroundImage: `
+          radial-gradient(circle at 50% 30%, ${accent.glow} 0%, transparent 50%),
+          radial-gradient(circle 1px at center, rgba(255,255,255,0.03) 1px, transparent 1px)
+        `,
+        backgroundSize: "100% 100%, 24px 24px",
+      }}
+    >
+      {/* Top bar */}
+      <TopBar
+        sessionName={session.sessionName}
+        myPoints={session.myPoints}
+        comboCount={session.comboCount}
+        comboMultiplier={session.comboMultiplier}
+        activityCount={session.activityFeed.length}
+        soundEnabled={soundEnabled}
+        onToggleActivity={() => setShowActivity(!showActivity)}
+        onToggleSound={toggleSound}
+      />
+
+      {/* Spotlight banner */}
+      <AnimatePresence>
+        {session.spotlightPhase &&
+          session.spotlightPhase !== session.activeTab &&
+          dismissedSpotlight !== session.spotlightPhase && (
+            <SpotlightBanner
+              phase={session.spotlightPhase}
+              phaseDefinitions={session.phaseDefinitions}
+              message={session.spotlightMessage || undefined}
+              onNavigate={handleSpotlightNavigate}
+              onDismiss={() =>
+                setDismissedSpotlight(session.spotlightPhase)
+              }
+            />
+          )}
+      </AnimatePresence>
+
       {/* Points toast */}
       <PointsToast
         points={session.lastPointsEarned?.points ?? null}
         reason={session.lastPointsEarned?.reason ?? null}
       />
 
-      {/* Phase indicator */}
-      {session.participantId && session.phase !== "LOBBY" && session.phase !== "RESULTS" && (
-        <div className="sticky top-0 z-40 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm border-b px-4 py-3">
-          <div className="flex items-center justify-between max-w-lg mx-auto">
-            <div className="flex gap-1">
-              {PHASE_ORDER.slice(1, -1).map((_, i) => (
-                <div
-                  key={i}
-                  className={`h-1.5 w-8 rounded-full transition-all ${
-                    i <= currentPhaseIndex - 1
-                      ? "bg-violet-500"
-                      : "bg-gray-200 dark:bg-gray-700"
-                  }`}
-                />
-              ))}
-            </div>
-            <span className="text-sm font-bold text-violet-600">{session.myPoints} pts</span>
-          </div>
-        </div>
-      )}
+      {/* Achievement toast */}
+      <AchievementToast achievements={session.achievements} />
 
-      {/* Main content */}
-      <div className="max-w-lg mx-auto py-6">
-        {session.phase === "LOBBY" && (
-          <Lobby
-            sessionName={session.sessionName}
-            participantCount={session.participants}
-            sessionCode={code}
-          />
-        )}
+      {/* Timer overlay */}
+      <TimerOverlay timer={session.timer} />
 
-        {session.phase === "TOOL_DISCOVERY" && (
-          <ToolDiscovery
-            submissions={session.submissions}
-            onSubmit={(content) => session.submit(content)}
-            onVote={(targetId, voteType) => session.vote(targetId, voteType)}
-          />
-        )}
+      {/* Quick poll */}
+      <QuickPoll poll={session.quickPoll} />
 
-        {session.phase === "USE_CASE_SHARING" && (
-          <UseCaseSharing
-            submissions={session.submissions}
-            toolSubmissions={toolSubmissions}
-            onSubmit={(content, toolRef) => session.submit(content, toolRef)}
-            onVote={(targetId) => session.vote(targetId, "upvote")}
-          />
-        )}
+      {/* Activity feed drawer */}
+      <ActivityFeed
+        items={session.activityFeed}
+        isOpen={showActivity}
+        onClose={() => setShowActivity(false)}
+      />
 
-        {session.phase === "EXPERIENCE_RATING" && (
-          <ExperienceRating
-            submissions={session.submissions}
-            ratings={session.ratings}
-            onRate={session.rate}
-            onSubmit={(content, submissionType) => session.submit(content, undefined, submissionType)}
-            onReact={session.react}
-          />
-        )}
-
-        {session.phase === "IDEA_GENERATION" && (
-          <IdeaGeneration
-            submissions={session.submissions}
-            onSubmit={(content) => session.submit(content)}
-            onVote={(targetId) => session.vote(targetId, "star")}
-          />
-        )}
-
-        {session.phase === "RESULTS" && (
-          <Results
-            sessionName={session.sessionName}
-            sessionCode={code}
-            leaderboard={session.leaderboard}
-            myParticipantId={session.participantId}
-            participantCount={session.participants}
-            submissions={session.submissions}
-          />
-        )}
-
-        {/* Mini leaderboard (bottom) */}
-        {session.participantId && session.phase !== "LOBBY" && session.phase !== "RESULTS" && (
-          <div className="mt-8 px-4">
-            <Leaderboard
-              entries={session.leaderboard}
+      {/* Main content area */}
+      <main className="pt-14 pb-[140px]">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={session.activeTab}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.2 }}
+            className="max-w-lg mx-auto py-4"
+          >
+            <TabContent
+              phase={session.activeTab}
+              phaseDefinitions={session.phaseDefinitions}
+              submissions={allSubmissions}
+              ratings={session.ratings}
+              participantCount={session.participants}
+              sessionCode={code}
+              sessionName={session.sessionName}
               myParticipantId={session.participantId}
-              compact
+              leaderboard={session.leaderboard}
+              isConnected={session.isConnected}
+              onSubmit={session.submit}
+              onVote={session.vote}
+              onReact={session.react}
+              onRate={session.rate}
             />
-          </div>
-        )}
-      </div>
+          </motion.div>
+        </AnimatePresence>
+      </main>
+
+      {/* Bottom tab bar */}
+      <TabBar
+        phaseDefinitions={session.phaseDefinitions}
+        unlockedPhases={session.unlockedPhases}
+        activeTab={session.activeTab}
+        spotlightPhase={session.spotlightPhase}
+        onTabChange={session.setActiveTab}
+      />
     </div>
   )
 }

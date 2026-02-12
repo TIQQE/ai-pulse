@@ -1,5 +1,5 @@
 import { SessionRepo } from "./sessionRepo";
-import { sendToConnection, broadcastAll } from "./wsResponse";
+import { broadcastAll, sendToConnection } from "./wsResponse";
 
 export const POINTS = {
   JOIN: 5,
@@ -16,6 +16,7 @@ export const POINTS = {
   SUBMIT_IDEA: 10,
   RECEIVE_STAR: 5,
   USE_ALL_STARS: 2,
+  FIRST_IN_PHASE: 5,
 } as const;
 
 export async function awardPoints(
@@ -23,27 +24,25 @@ export async function awardPoints(
   participantId: string,
   connectionId: string,
   points: number,
-  reason: string
+  reason: string,
+  combo?: { multiplier: number; count: number },
 ): Promise<void> {
-  const totalPoints = await SessionRepo.addPoints(
-    sessionCode,
-    participantId,
-    points
-  );
+  const finalPoints = combo && combo.multiplier > 1 ? Math.round(points * combo.multiplier) : points;
+  const totalPoints = await SessionRepo.addPoints(sessionCode, participantId, finalPoints);
 
   await sendToConnection(connectionId, {
     type: "POINTS_EARNED",
-    points,
-    reason,
+    points: finalPoints,
+    reason: combo && combo.multiplier > 1 ? `${reason} (${combo.multiplier}x combo!)` : reason,
     totalPoints,
+    combo: combo?.count,
+    multiplier: combo?.multiplier,
   });
 
   await broadcastLeaderboard(sessionCode);
 }
 
-export async function broadcastLeaderboard(
-  sessionCode: string
-): Promise<void> {
+export async function broadcastLeaderboard(sessionCode: string): Promise<void> {
   const participants = await SessionRepo.getParticipants(sessionCode);
   const leaderboard = participants
     .sort((a, b) => b.points - a.points)

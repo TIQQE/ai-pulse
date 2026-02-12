@@ -15,6 +15,8 @@ export default $config({
     };
   },
   async run() {
+    const openAiKey = new sst.Secret("OpenAIApiKey");
+
     const table = new sst.aws.Dynamo("SessionsTable", {
       fields: {
         pk: "string",
@@ -67,11 +69,22 @@ export default $config({
       timeout: "10 seconds",
     });
 
+    api.route("POST /ai/generate-phases", {
+      handler: "src/handlers/http/generatePhases.handler",
+      link: [openAiKey],
+      timeout: "30 seconds",
+    });
+
     const wsApi = new sst.aws.ApiGatewayWebSocket("WsApi");
 
     const wsSharedEnv = {
       TABLE_NAME: table.name,
       WS_ENDPOINT: wsApi.managementEndpoint,
+    };
+
+    const wsPermissions = {
+      actions: ["execute-api:ManageConnections"],
+      resources: ["*"],
     };
 
     wsApi.route("$connect", {
@@ -86,6 +99,7 @@ export default $config({
       link: [table],
       environment: wsSharedEnv,
       timeout: "5 seconds",
+      permissions: [wsPermissions],
     });
 
     wsApi.route("$default", {
@@ -93,6 +107,7 @@ export default $config({
       link: [table],
       environment: wsSharedEnv,
       timeout: "10 seconds",
+      permissions: [wsPermissions],
     });
 
     return {
